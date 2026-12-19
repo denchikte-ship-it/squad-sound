@@ -330,6 +330,7 @@
     win: $('win-overlay'),
     winStars: $('win-stars'),
     winStats: $('win-stats'),
+    winGoal: $('win-goal'),
     winNext: $('win-next'),
     winRetry: $('win-retry'),
     toast: $('toast')
@@ -1196,6 +1197,13 @@
     els.winStats.textContent = isSandbox()
       ? `${goalDesc} · деталей: ${used}`
       : `${goalDesc} · деталей ${used} з параболи ${par} · час ${elapsedSeconds().toFixed(1)}с`;
+    if (els.winGoal) {
+      els.winGoal.textContent = lv.goalType === 'pops'
+        ? 'Усі кульки лопнули'
+        : lv.goalType === 'sensor'
+          ? (lv.sensor.kind === 'hoop' ? 'Куля в обручі' : 'Куля в кошику')
+          : 'Куля дісталась порталу';
+    }
     els.winNext.hidden = levelIndex >= LEVELS.length - 1;
     els.win.hidden = false;
 
