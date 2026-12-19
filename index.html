@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SquadSound // Звукова Студія та Музичний Простір</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ff2a85'/%3E%3Cstop offset='100%25' stop-color='%2300d2ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%23090a12'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='url(%23g)' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23fff'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  </noscript>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Dynamic Reactive Backdrop -->
+  <div class="ambient-backdrop" id="ambient-backdrop" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+  </div>
+  <div class="grain-overlay" aria-hidden="true"></div>
+
+  <!-- Dropzone Overlay for Local Audio -->
+  <div class="drop-overlay" id="drop-overlay" aria-hidden="true">
+    <div class="drop-overlay-card">
+      <div class="drop-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M9 18V5l12-2v13" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="6" cy="18" r="3"/>
+          <circle cx="18" cy="16" r="3"/>
+        </svg>
+      </div>
+      <h2>Відпустіть аудіофайли тут</h2>
+      <p>Підтримуються MP3, WAV, OGG, FLAC та M4A — одразу з візуалізацією та еквалайзером</p>
+    </div>
+  </div>
+
+  <div class="app-shell" id="app-shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">SquadSound</span>
+          <span class="brand-sub">ЗВУКОВА СТУДІЯ</span>
+        </div>
+        <button class="icon-btn mobile-close-btn" id="mobile-close-btn" aria-label="Закрити меню">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <nav class="nav-group" aria-label="Основна навігація">
+        <div class="nav-label">НАВІГАЦІЯ</div>
+        <button class="nav-item active" data-view="home">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" stroke-linejoin="round"/></svg>
+          <span>Головна</span>
+        </button>
+        <button class="nav-item" data-view="discover">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          <span>Радіо та Посилання</span>
+          <span class="nav-pill">SPOTIFY</span>
+        </button>
+        <button class="nav-item" data-view="visualizer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+          <span>Візуалізатор</span>
+          <span class="nav-pill">LIVE</span>
+        </button>
+        <button class="nav-item" data-view="equalizer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" stroke-linecap="round"/></svg>
+          <span>Еквалайзер та FX</span>
+        </button>
+        <button class="nav-item" data-view="favorites">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          <span>Улюблені</span>
+          <span class="nav-badge" id="fav-count">0</span>
+        </button>
+        <button class="nav-item" data-view="albums">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.7.9l.8 1.2H18a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7z" stroke-linejoin="round"/><circle cx="12" cy="13.2" r="2.6"/></svg>
+          <span>Мої альбоми</span>
+          <span class="nav-badge" id="albums-count">0</span>
+        </button>
+      </nav>
+
+      <div class="nav-group">
+        <div class="nav-label">ШВИДКІ ЗАПИТИ</div>
+        <button class="mood-link" data-search-query="The Weeknd Blinding Lights">
+          <span class="mood-dot" style="background: #ff0033;"></span>
+          <span>Світові Хіти</span>
+        </button>
+        <button class="mood-link" data-search-query="Океан Ельзи">
+          <span class="mood-dot" style="background: #38bdf8;"></span>
+          <span>Українська Музика</span>
+        </button>
+        <button class="mood-link" data-search-query="Phonk Remix">
+          <span class="mood-dot" style="background: #ff5500;"></span>
+          <span>Фонк та Ремікси</span>
+        </button>
+        <button class="mood-link" data-search-query="Lo-Fi Chill Beats">
+          <span class="mood-dot" style="background: #a855f7;"></span>
+          <span>Lo-Fi &amp; Чіл</span>
+        </button>
+      </div>
+
+      <div class="sidebar-upload">
+        <input type="file" id="file-upload-input" accept="audio/*" multiple hidden />
+        <button class="upload-card" id="upload-trigger-btn">
+          <div class="upload-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="upload-meta">
+            <strong>Додати свій трек</strong>
+            <span>MP3, WAV, FLAC або перетягніть</span>
+          </div>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Stage -->
+    <main class="main-stage">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-menu-btn" id="mobile-menu-btn" aria-label="Відкрити меню">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10" stroke-linecap="round"/></svg>
+          </button>
+          <form class="search-box top-search-form" id="global-search-form">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35" stroke-linecap="round"/></svg>
+            <input type="text" id="search-input" placeholder="Введіть будь-яку пісню (YouTube, SoundCloud, Deezer, Apple)..." autocomplete="off" />
+            <button type="submit" class="search-go-btn">Знайти</button>
+            <kbd class="kbd-hint">/</kbd>
+          </form>
+        </div>
+
+        <div class="topbar-right">
+          <div class="engine-status" id="engine-status">
+            <span class="status-dot"></span>
+            <span id="engine-status-text">WEB AUDIO SYNTH</span>
+          </div>
+          <button class="icon-btn queue-toggle-btn" id="queue-toggle-btn" title="Черга відтворення" aria-label="Черга відтворення">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h13M3 12h13M3 18h9M18 14v6M15 17h6" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- VIEW: HOME -->
+      <section class="view active" id="view-home">
+        <!-- Hero Stage -->
+        <div class="hero-card" id="hero-card">
+          <div class="hero-visual">
+            <div class="vinyl-stage" id="hero-vinyl-stage">
+              <div class="vinyl-glow" id="hero-vinyl-glow"></div>
+              <div class="vinyl-disc" id="hero-vinyl-disc">
+                <div class="vinyl-grooves"></div>
+                <div class="vinyl-art" id="hero-cover-art"></div>
+                <div class="vinyl-spindle"></div>
+              </div>
+            </div>
+            <div class="hero-embed-stage" id="hero-embed-stage" style="display: none;"></div>
+          </div>
+
+          <div class="hero-info">
+            <div class="hero-badges">
+              <span class="badge-live" id="hero-state-badge">
+                <span class="pulse-dot"></span>
+                <span>МУЗИКА З МАЙДАНЧИКІВ</span>
+              </span>
+              <span class="badge-meta" id="hero-bpm-badge">ONLINE</span>
+              <span class="badge-meta" id="hero-genre-badge">TRENDING</span>
+            </div>
+
+            <h1 class="hero-title" id="hero-title">Завантаження хітів...</h1>
+            <p class="hero-artist" id="hero-artist">YouTube · SoundCloud · Deezer · Apple Music · Audius</p>
+            <p class="hero-desc" id="hero-desc">Введіть назву будь-якої пісні у пошук вище, щоб знайти всі її варіації з різних музичних майданчиків.</p>
+
+            <div class="hero-actions">
+              <button class="btn-primary" id="hero-play-btn">
+                <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+                <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+                <span id="hero-play-label">Слухати зараз</span>
+              </button>
+              <button class="btn-glass" id="hero-next-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4l10 8-10 8V4zM19 5v14" stroke-linejoin="round" stroke-linecap="round"/></svg>
+                <span>Наступний</span>
+              </button>
+              <button class="btn-icon-glass" id="hero-fav-btn" aria-label="Додати в улюблені">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              </button>
+              <button class="btn-icon-glass" id="hero-viz-btn" title="Відкрити повний візуалізатор" aria-label="Візуалізатор">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+
+            <div class="hero-mini-spectrum">
+              <canvas id="hero-canvas" width="600" height="72"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Curated Platform Queries -->
+        <div class="section-header">
+          <h2>Популярні добірки з майданчиків</h2>
+          <span class="section-sub">Миттєвий пошук по YouTube, SoundCloud, Deezer, Apple Music та Audius</span>
+        </div>
+        <div class="vibes-grid" id="vibes-grid">
+          <button class="vibe-card" data-search-query="The Weeknd" style="--vibe-a: #ff0033; --vibe-b: #7928ca;">
+            <div class="vibe-bg"></div>
+            <div class="vibe-content">
+              <span class="vibe-tag">YOUTUBE + DEEZER + APPLE</span>
+              <h3>Світові Поп-Хіти</h3>
+              <p>Офіційні аудіо, кліпи та ремікси</p>
+            </div>
+          </button>
+          <button class="vibe-card" data-search-query="Linkin Park Numb" style="--vibe-a: #ff5500; --vibe-b: #ef4444;">
+            <div class="vibe-bg"></div>
+            <div class="vibe-content">
+              <span class="vibe-tag">SOUNDCLOUD + YOUTUBE</span>
+              <h3>Рок, Фліпи та Slowed</h3>
+              <p>Варіації одного треку з різних джерел</p>
+            </div>
+          </button>
+          <button class="vibe-card" data-search-query="Kalush Dorofeeva" style="--vibe-a: #06b6d4; --vibe-b: #3b82f6;">
+            <div class="vibe-bg"></div>
+            <div class="vibe-content">
+              <span class="vibe-tag">UA TOP CHARTS</span>
+              <h3>Українська Сцена</h3>
+              <p>Сучасні треки та живі виступи</p>
+            </div>
+          </button>
+        </div>
+
+        <!-- Tracklist Section -->
+        <div class="section-header tracklist-header">
+          <div>
+            <h2 id="tracklist-heading">Тренди з усіх майданчиків</h2>
+            <span class="section-sub" id="track-count-label">Завантаження варіацій...</span>
+          </div>
+          <div class="genre-pills" id="genre-pills">
+            <button class="pill active" data-source="all">Усі джерела</button>
+            <button class="pill" data-source="YouTube">YouTube</button>
+            <button class="pill" data-source="SoundCloud">SoundCloud</button>
+            <button class="pill" data-source="Deezer">Deezer</button>
+            <button class="pill" data-source="Apple Music">Apple Music</button>
+            <button class="pill" data-source="Audius">Audius</button>
+            <button class="pill" data-source="Local" id="local-filter-pill" style="display: none;">Мої файли</button>
+            <a class="pill spotify-jump-pill" id="spotify-search-link" href="https://open.spotify.com/search" target="_blank" rel="noopener noreferrer">Spotify ↗</a>
+          </div>
+        </div>
+
+        <div class="tracklist" id="tracklist"></div>
+      </section>
+
+      <!-- VIEW: DISCOVER PLATFORMS -->
+      <section class="view" id="view-discover">
+        <div class="discover-hero">
+          <div>
+            <span class="vibe-tag">ПОТОКОВИЙ ПОШУК ТА ЧАРТИ</span>
+            <h2>Музика з популярних майданчиків</h2>
+            <p class="section-sub">Повні треки з Audius, чарти Deezer, каталог Apple Music, прямі ефіри радіо та вбудований плеєр для посилань Spotify / YouTube / SoundCloud.</p>
+          </div>
+          <div class="platform-tabs" id="platform-tabs">
+            <button class="platform-tab active" data-source="youtube">
+              <span class="plat-dot" style="background:#ff0033"></span>
+              <span>YouTube</span>
+              <small>Повні треки</small>
+            </button>
+            <button class="platform-tab" data-source="soundcloud">
+              <span class="plat-dot" style="background:#ff5500"></span>
+              <span>SoundCloud</span>
+              <small>Повні треки</small>
+            </button>
+            <button class="platform-tab" data-source="audius">
+              <span class="plat-dot" style="background:#c026d3"></span>
+              <span>Audius</span>
+              <small>MP3 + EQ</small>
+            </button>
+            <button class="platform-tab" data-source="deezer">
+              <span class="plat-dot" style="background:#ec4899"></span>
+              <span>Deezer</span>
+              <small>Чарти · 30s</small>
+            </button>
+            <button class="platform-tab" data-source="itunes">
+              <span class="plat-dot" style="background:#fb7185"></span>
+              <span>Apple Music</span>
+              <small>Каталог · 30s</small>
+            </button>
+            <button class="platform-tab" data-source="radio">
+              <span class="plat-dot" style="background:#10b981"></span>
+              <span>Радіо</span>
+              <small>LIVE ефір</small>
+            </button>
+            <button class="platform-tab" data-source="embed">
+              <span class="plat-dot" style="background:#1db954"></span>
+              <span>Spotify / Посилання</span>
+              <small>Плеєр за URL</small>
+            </button>
+          </div>
+        </div>
+
+        <div id="discover-stream-area">
+          <form class="discover-search-bar" id="discover-search-form">
+            <div class="search-box discover-input-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35" stroke-linecap="round"/></svg>
+              <input type="text" id="discover-search-input" placeholder="Шукайте виконавця, трек або жанр (напр. Daft Punk, The Weeknd, Phonk)..." autocomplete="off" />
+            </div>
+            <button type="submit" class="btn-primary discover-submit-btn">Знайти</button>
+          </form>
+
+          <div class="quick-tags" id="discover-quick-tags">
+            <button type="button" class="pill" data-q="">Тренди / Чарти</button>
+            <button type="button" class="pill" data-q="The Weeknd">The Weeknd</button>
+            <button type="button" class="pill" data-q="Daft Punk">Daft Punk</button>
+            <button type="button" class="pill" data-q="Fred again">Fred again..</button>
+            <button type="button" class="pill" data-q="Okean Elzy">Океан Ельзи</button>
+            <button type="button" class="pill" data-q="Synthwave">Synthwave</button>
+            <button type="button" class="pill" data-q="Phonk">Phonk</button>
+            <button type="button" class="pill" data-q="Lo-Fi">Lo-Fi</button>
+          </div>
+
+          <div class="discover-status-row">
+            <span class="section-sub" id="discover-result-info">Завантаження трендів...</span>
+          </div>
+
+          <div class="discover-grid" id="discover-grid"></div>
+        </div>
+
+        <div class="embed-panel" id="embed-panel" style="display: none;">
+          <form class="discover-search-bar" id="embed-form">
+            <div class="search-box discover-input-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              <input type="url" id="embed-url-input" placeholder="Вставте посилання Spotify, YouTube / YouTube Music або SoundCloud..." required />
+            </div>
+            <button type="submit" class="btn-primary discover-submit-btn">Відкрити плеєр</button>
+          </form>
+
+          <div class="quick-tags" id="embed-examples">
+            <button type="button" class="pill" data-url="https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT">Приклад Spotify</button>
+            <button type="button" class="pill" data-url="https://www.youtube.com/watch?v=jfKfPfyJRdk">Lofi Girl (YouTube Live)</button>
+            <button type="button" class="pill" data-url="https://soundcloud.com/monstercat/sets/monstercat-silk">SoundCloud Плейліст</button>
+          </div>
+
+          <div class="embed-frame-card" id="embed-frame-card">
+            <div class="empty-state">
+              <h3>Вбудований плеєр майданчиків</h3>
+              <p>Вставте посилання на трек, альбом або плейліст зі Spotify, YouTube або SoundCloud — він відкриється прямо тут.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: FULL VISUALIZER -->
+      <section class="view" id="view-visualizer">
+        <div class="viz-stage">
+          <div class="viz-toolbar">
+            <div class="viz-modes" id="viz-modes">
+              <button class="pill active" data-viz-mode="orbital">Орбітальне Кільце</button>
+              <button class="pill" data-viz-mode="bars">Неоновий Спектр</button>
+              <button class="pill" data-viz-mode="wave">Осцилограф</button>
+            </div>
+            <div class="viz-track-chip">
+              <span class="pulse-dot"></span>
+              <span id="viz-track-label">Неоновий Горизонт — KAIRO VEX</span>
+            </div>
+          </div>
+
+          <div class="viz-canvas-wrap">
+            <canvas id="main-visualizer"></canvas>
+            <div class="viz-center-hud" id="viz-center-hud">
+              <div class="viz-cover-ring" id="viz-cover-ring"></div>
+              <div class="viz-hud-text">
+                <span class="viz-hud-bpm" id="viz-hud-bpm">118 BPM</span>
+                <h2 id="viz-hud-title">Неоновий Горизонт</h2>
+                <p id="viz-hud-artist">KAIRO VEX</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: EQUALIZER & STUDIO FX -->
+      <section class="view" id="view-equalizer">
+        <div class="eq-container">
+          <div class="eq-header">
+            <div>
+              <h2>Студійний 5-смуговий еквалайзер</h2>
+              <p class="section-sub">Працює в реальному часі для синтезованих треків і ваших аудіофайлів</p>
+            </div>
+            <div class="eq-presets" id="eq-presets">
+              <button class="pill active" data-preset="flat">Студійний</button>
+              <button class="pill" data-preset="bass">Глибокий Бас</button>
+              <button class="pill" data-preset="electronic">Електроніка</button>
+              <button class="pill" data-preset="vocal">Чистий Фокус</button>
+              <button class="pill" data-preset="night">Нічний Чіл</button>
+            </div>
+          </div>
+
+          <div class="eq-board">
+            <div class="eq-bands" id="eq-bands">
+              <!-- Populated by JS -->
+            </div>
+
+            <div class="fx-panel">
+              <h3>Просторові ефекти</h3>
+              <div class="fx-control">
+                <div class="fx-label-row">
+                  <span>Теплий фільтр (Low-Pass)</span>
+                  <span class="mono-val" id="fx-filter-val">18.0 kHz</span>
+                </div>
+                <input type="range" id="fx-filter-slider" min="400" max="18000" step="100" value="18000" />
+              </div>
+
+              <div class="fx-control">
+                <div class="fx-label-row">
+                  <span>Ехо / Простір (Delay Mix)</span>
+                  <span class="mono-val" id="fx-delay-val">22%</span>
+                </div>
+                <input type="range" id="fx-delay-slider" min="0" max="0.65" step="0.01" value="0.22" />
+              </div>
+
+              <div class="fx-control">
+                <div class="fx-label-row">
+                  <span>Стерео-пульс / Швидкість</span>
+                  <span class="mono-val" id="fx-speed-val">1.00x</span>
+                </div>
+                <input type="range" id="fx-speed-slider" min="0.80" max="1.20" step="0.01" value="1.00" />
+              </div>
+
+              <button class="btn-glass fx-reset-btn" id="fx-reset-btn">Скинути налаштування</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: FAVORITES -->
+      <section class="view" id="view-favorites">
+        <div class="section-header">
+          <div>
+            <h2>Улюблені композиції</h2>
+            <span class="section-sub" id="fav-subtitle">Ваша персональна добірка</span>
+          </div>
+        </div>
+        <div class="tracklist" id="favorites-list"></div>
+      </section>
+
+      <!-- VIEW: MY ALBUMS -->
+      <section class="view" id="view-albums">
+        <div class="section-header">
+          <div>
+            <h2 id="albums-heading">Мої альбоми</h2>
+            <span class="section-sub" id="albums-subtitle">Власні збірки з будь-яких треків</span>
+          </div>
+          <div class="albums-actions">
+            <button class="btn-glass" id="albums-back-btn" hidden>← Усі альбоми</button>
+            <button class="btn-primary" id="album-play-btn" hidden>
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+              Грати альбом
+            </button>
+            <button class="btn-glass" id="album-delete-btn" hidden>Видалити</button>
+            <form class="album-create-form" id="album-create-form" hidden>
+              <input type="text" id="album-name-input" placeholder="Назва альбому" maxlength="40" autocomplete="off" />
+              <button type="submit" class="btn-primary">Створити</button>
+            </form>
+            <button class="btn-primary" id="create-album-btn">＋ Новий альбом</button>
+          </div>
+        </div>
+
+        <div class="album-grid" id="album-grid"></div>
+        <div class="tracklist" id="album-tracklist" hidden></div>
+      </section>
+    </main>
+
+    <!-- Right Queue & Sonic Notes Drawer -->
+    <aside class="queue-drawer" id="queue-drawer">
+      <div class="drawer-header">
+        <h3>Ефір та Черга</h3>
+        <button class="icon-btn" id="queue-close-btn" aria-label="Сховати панель">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="drawer-now-card">
+        <div class="drawer-cover" id="drawer-cover"></div>
+        <div class="drawer-now-meta">
+          <span class="drawer-label">ЗАРАЗ ГРАЄ</span>
+          <h4 id="drawer-title">Неоновий Горизонт</h4>
+          <p id="drawer-artist">KAIRO VEX</p>
+        </div>
+      </div>
+
+      <div class="drawer-notes">
+        <div class="drawer-label">АУДІО-ПАСПОРТ</div>
+        <div class="sonic-specs" id="drawer-specs">
+          <div class="spec-item"><span>ТЕМП</span><strong id="spec-bpm">118 BPM</strong></div>
+          <div class="spec-item"><span>ТОНАЛЬНІСТЬ</span><strong id="spec-key">A Minor</strong></div>
+          <div class="spec-item"><span>ЖАНР</span><strong id="spec-genre">Synthwave</strong></div>
+        </div>
+        <p class="drawer-story" id="drawer-story">Синтезовано в реальному часі: подвійний аналоговий осцилятор, арпеджіатор та ударні.</p>
+      </div>
+
+      <div class="drawer-queue-head">
+        <span class="drawer-label">ДАЛІ В ЧЕРЗІ</span>
+      </div>
+      <div class="queue-list" id="queue-list"></div>
+    </aside>
+  </div>
+
+  <!-- Floating Glassmorphic Bottom Player Dock -->
+  <footer class="player-dock" id="player-dock">
+    <div class="player-track">
+      <div class="player-thumb" id="player-thumb"></div>
+      <div class="player-meta">
+        <div class="player-title-row">
+          <strong id="player-title">Неоновий Горизонт</strong>
+        </div>
+        <span id="player-artist">KAIRO VEX</span>
+      </div>
+      <button class="icon-btn player-fav-btn" id="player-fav-btn" aria-label="Улюблений трек">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+      </button>
+    </div>
+
+    <div class="player-center">
+      <div class="player-controls">
+        <button class="ctrl-btn" id="shuffle-btn" title="Перемішати (S)" aria-label="Перемішати">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="ctrl-btn" id="prev-btn" title="Попередній" aria-label="Попередній трек">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+        </button>
+        <button class="play-main-btn" id="play-main-btn" title="Грати / Пауза (Space)" aria-label="Грати або пауза">
+          <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+          <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+        </button>
+        <button class="ctrl-btn" id="next-btn" title="Наступний" aria-label="Наступний трек">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zm-1.5 6L6 6v12z"/></svg>
+        </button>
+        <button class="ctrl-btn" id="repeat-btn" title="Повтор (R)" aria-label="Режим повтору">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+
+      <div class="player-progress-row">
+        <span class="time-text" id="current-time">0:00</span>
+        <div class="seek-bar" id="seek-bar" role="slider" aria-label="Прогрес треку" tabindex="0">
+          <div class="seek-track">
+            <div class="seek-fill" id="seek-fill"></div>
+            <div class="seek-thumb" id="seek-thumb"></div>
+          </div>
+        </div>
+        <span class="time-text" id="total-time">2:40</span>
+      </div>
+    </div>
+
+    <div class="player-right">
+      <button class="ctrl-btn" id="player-viz-shortcut" title="Візуалізатор" aria-label="Перейти до візуалізатора">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h3l3-7 4 14 3-7h5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="volume-wrap">
+        <button class="ctrl-btn" id="mute-btn" title="Вимкнути звук (M)" aria-label="Гучність">
+          <svg class="vol-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <svg class="vol-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <input type="range" class="volume-slider" id="volume-slider" min="0" max="1" step="0.01" value="0.78" aria-label="Рівень гучності" />
+      </div>
+    </div>
+  </footer>
+
+  <!-- Album Picker Modal -->
+  <div class="modal-overlay" id="album-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="album-modal-title">
+      <div class="modal-head">
+        <h3 id="album-modal-title">Додати до альбому</h3>
+        <button class="icon-btn" id="album-modal-close" aria-label="Закрити">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <p class="modal-track-name" id="album-modal-track"></p>
+      <div class="modal-list" id="album-modal-list"></div>
+      <form class="modal-create" id="album-modal-create">
+        <input type="text" id="album-modal-input" placeholder="Нова назва альбому" maxlength="40" autocomplete="off" />
+        <button type="submit" class="btn-primary">Створити і додати</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/tracks.js" defer></script>
+  <script src="js/audio-engine.js" defer></script>
+  <script src="js/visualizer.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>
