@@ -188,7 +188,7 @@
       par: 4,
       ball: { x: 150, y: 350 },
       ballStyle: 'basketball',
-      sensor: { kind: 'basket', x: 1120, y: 400, w: 100, h: 64, need: 1 },
+      sensor: { kind: 'basket', x: 1120, y: 426, w: 100, h: 64, need: 1 },
       scenery: [
         { x: 280, y: 430, w: 430, h: 26, angle: 0.2, style: 'platform' },
         { x: 270, y: 700, w: 540, h: 60, style: 'ground' },
@@ -1117,13 +1117,22 @@
     if (lv.goalType === 'sensor') {
       if (!sensorDef || sensorDef.scored || !ballBody || mode !== 'playing') return;
       const s = sensorDef;
+      const bx = ballBody.position.x;
+      const by = ballBody.position.y;
       let inside = false;
       if (s.kind === 'basket') {
-        inside = Math.abs(ballBody.position.x - s.x) < s.w / 2 - 8 &&
-          ballBody.position.y > s.y - s.h / 2 + 4 &&
-          ballBody.position.y < s.y + s.h / 2 - 4;
+        // Чіткий хітбокс: центр кулі має бути всередині намальованої чаші
+        // (під верхнім краєм, над дном, між бортиками з урахуванням конуса та правого бортика)
+        const top = s.y - s.h / 2;
+        const bot = s.y + s.h / 2;
+        const t = Math.min(1, Math.max(0, (by - top) / s.h));
+        const inset = 8 * t;                                    // звуження чаші донизу
+        const leftEdge = s.x - s.w / 2 + inset + 4;
+        const rightEdge = Math.min(s.x + s.w / 2 - inset, s.x + s.w / 2 - 12) - 4;
+        inside = by > top + 6 && by < bot + 4 && bx > leftEdge && bx < rightEdge;
       } else {
-        inside = Math.hypot(ballBody.position.x - s.x, ballBody.position.y - s.y) < s.r * 0.62;
+        // Чіткий хітбокс: центр кулі має пройти крізь відкриття обруча
+        inside = Math.hypot(bx - s.x, by - s.y) < s.r - 4;
       }
       if (inside) {
         sensorDef.scored = true;
@@ -1759,6 +1768,21 @@
         ctx.lineTo(x + w / 2 - inset, yy);
         ctx.stroke();
       }
+      // область зарахування (чіткий хітбокс) — пунктир, поки не зараховано
+      if (!done) {
+        ctx.save();
+        ctx.setLineDash([5, 5]);
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.beginPath();
+        ctx.moveTo(x - w / 2 + 4, y - h / 2 + 6);
+        ctx.lineTo(x + w / 2 - 16, y - h / 2 + 6);
+        ctx.lineTo(x + w / 2 - 16, y + h / 2);
+        ctx.lineTo(x - w / 2 + 12, y + h / 2);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.restore();
+      }
       ctx.fillStyle = done ? '#ffffff' : 'rgba(255,255,255,0.55)';
       ctx.font = '700 17px "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
@@ -1793,6 +1817,17 @@
       ctx.moveTo(x - r * 0.6, y + r * 0.95);
       ctx.lineTo(x + r * 0.6, y + r * 0.95);
       ctx.stroke();
+      // область зарахування (чіткий хітбокс) — пунктир, поки не зараховано
+      if (!done) {
+        ctx.save();
+        ctx.setLineDash([6, 6]);
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+        ctx.beginPath();
+        ctx.arc(x, y, r - 4, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
       ctx.fillStyle = done ? '#ffffff' : 'rgba(255,255,255,0.55)';
       ctx.font = '700 17px "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
@@ -2300,6 +2335,14 @@
     popped: () => poppedCount,
     scored: () => scoredCount,
     balloons: () => balloons.filter((b) => !b.popped).map((b) => ({ x: Math.round(b.x), y: Math.round(b.y) })),
-    gloves: () => gloveDefs.map((g) => ({ state: g.state, ext: Math.round(g.ext) }))
+    gloves: () => gloveDefs.map((g) => ({ state: g.state, ext: Math.round(g.ext) })),
+    sensor: () => (sensorDef ? { kind: sensorDef.kind, x: sensorDef.x, y: sensorDef.y, r: sensorDef.r || null, w: sensorDef.w || null, h: sensorDef.h || null, scored: sensorDef.scored } : null),
+    setBall: (x, y) => {
+      if (!ballBody) return false;
+      Body.setPosition(ballBody, { x, y });
+      Body.setVelocity(ballBody, { x: 0, y: 0 });
+      Body.setAngularVelocity(ballBody, 0);
+      return true;
+    }
   };
 })();
