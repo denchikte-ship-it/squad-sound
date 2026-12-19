@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Squad Machines — фізична лабораторія</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070912'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%234de1ff' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23a06bff'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/game.css" />
+</head>
+<body class="menu-mode">
+
+  <!-- Top bar -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo-dot"></span>Squad Machines
+      <span class="sub">фізична лабораторія</span>
+    </div>
+
+    <div class="levels" id="level-chips"></div>
+
+    <div class="controls">
+      <button class="icon-chip" id="btn-menu" title="Головне меню">☰</button>
+      <button class="icon-chip" id="btn-sound" title="Звук">🔊</button>
+      <button class="icon-chip" id="btn-undo" title="Відмінити (Ctrl+Z)">↶</button>
+      <button class="ghost-chip" id="btn-clear">Очистити</button>
+      <button class="ghost-chip" id="btn-stop" hidden>✂ Редагувати</button>
+      <button class="play-chip" id="btn-play">▶ Запустити</button>
+    </div>
+  </header>
+
+  <!-- Workspace -->
+  <div class="workspace">
+
+    <!-- Left: parts palette (модельки з лімітом на раунд) -->
+    <aside class="panel palette">
+      <h3>Модельки</h3>
+      <div class="palette-list" id="palette-list"></div>
+      <div class="palette-note" id="palette-note">
+        <b>Як грати:</b> оберіть модельку → клацніть на полі. Клацніть на деталь, щоб повертати (<b>R</b>)
+        або міняти розмір. <b>Пробіл</b> — запуск, <b>Ctrl+Z</b> — відміна, <b>Delete</b> — видалити.
+        Цифра на куточку — скільки таких деталей лишилось на цей раунд.
+      </div>
+    </aside>
+
+    <!-- Center: stage -->
+    <main class="stage">
+      <div class="canvas-box">
+        <canvas id="game" width="1280" height="720"></canvas>
+      </div>
+
+      <div class="hud" id="hud">
+        <div class="hud-pill"><span class="dot"></span><span id="hud-status">РЕДАКТОР</span></div>
+        <div class="hud-pill"><span id="hud-timer">30.0с</span></div>
+        <div class="hud-pill" hidden><span id="hud-progress"></span></div>
+      </div>
+
+      <div class="hint-float" id="hint-float"></div>
+
+      <div class="win-overlay" id="win-overlay" hidden>
+        <div class="win-card">
+          <h2>Рівень пройдено!</h2>
+          <p>Куля дісталась порталу</p>
+          <div class="win-stars" id="win-stars"></div>
+          <div class="win-stats" id="win-stats"></div>
+          <div class="win-actions">
+            <button class="btn-ghost" id="win-retry">Ще раз</button>
+            <button class="btn-primary" id="win-next">Наступний рівень →</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Right: inspector -->
+    <aside class="panel inspector">
+      <h3>Вибрана деталь</h3>
+      <div id="inspector-body"></div>
+
+      <div class="hint-card">
+        <span>Завдання</span>
+        <p id="level-hint"></p>
+      </div>
+
+      <div class="stats-card">
+        <div class="stat-row"><span>Рівень</span><b id="stat-level">1 / 4</b></div>
+        <div class="stat-row"><span>Деталей</span><b id="stat-parts">0</b></div>
+        <div class="stat-row"><span>Прогрес</span><b id="stat-progress">зберігається автоматично</b></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Main menu -->
+  <div class="menu-overlay" id="menu-overlay">
+    <canvas class="menu-demo" id="menu-canvas" width="1280" height="720"></canvas>
+    <div class="menu-inner">
+      <div class="menu-logo"><span class="logo-dot"></span>Squad Machines
+        <span class="menu-sub">фізична лабораторія</span>
+      </div>
+      <div class="menu-buttons">
+        <button class="menu-btn primary" id="btn-menu-play">▶ Грати</button>
+        <button class="menu-btn" id="btn-settings">⚙ Налаштування</button>
+      </div>
+      <div class="menu-foot">куля сама вирішує випадкові рівні · модельки з лімітом на раунд</div>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div class="settings-overlay" id="settings-overlay" hidden>
+    <div class="settings-card">
+      <h2>⚙ Налаштування</h2>
+
+      <div class="set-row">
+        <div class="set-label">Стиль інтерфейсу</div>
+        <div class="theme-grid" id="theme-grid">
+          <button class="theme-chip" data-theme="bw"><span class="sw sw-bw"></span>Чорно-білий</button>
+          <button class="theme-chip" data-theme="neon"><span class="sw sw-neon"></span>Неон</button>
+          <button class="theme-chip" data-theme="sakura"><span class="sw sw-sakura"></span>Сакура</button>
+          <button class="theme-chip" data-theme="sunset"><span class="sw sw-sunset"></span>Захід сонця</button>
+          <button class="theme-chip" data-theme="ocean"><span class="sw sw-ocean"></span>Океан</button>
+          <button class="theme-chip" data-theme="gold"><span class="sw sw-gold"></span>Золото</button>
+        </div>
+      </div>
+
+      <div class="set-row">
+        <div class="set-label">Звук</div>
+        <button class="toggle-chip" id="set-sound">🔊 Увімкнено</button>
+      </div>
+
+      <div class="set-actions">
+        <button class="menu-btn" id="btn-settings-back">← Назад</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="vendor/matter.min.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
