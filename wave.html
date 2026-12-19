@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Моя Хвиля</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%237c5cff'/%3E%3Cpath d='M14 42V26l8 10 8-16 8 20 8-12v14' fill='none' stroke='white' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #08080b;
+    --panel: #101014;
+    --player: #121216;
+    --line: rgba(255, 255, 255, 0.08);
+    --text: #f4f4f6;
+    --muted: #9a9aa5;
+    --dim: #6e6e79;
+    --violet: #7c5cff;
+    --violet-2: #9d86ff;
+    --violet-3: #6a4df0;
+    --sidebar-w: 56px;
+    --titlebar-h: 26px;
+    --player-h: 84px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body { height: 100%; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI Variable Display", "Segoe UI", "Segoe UI Variable", system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  button { font-family: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+
+  /* ---------------- Titlebar ---------------- */
+  .titlebar {
+    height: var(--titlebar-h);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 8px 0 12px;
+    background: #050506;
+    position: relative;
+    z-index: 40;
+  }
+  .titlebar .nav-arrows { display: flex; gap: 16px; align-items: center; }
+  .titlebar .nav-arrows button { color: #8b8b96; display: flex; padding: 2px; }
+  .titlebar .nav-arrows button:hover { color: #fff; }
+  .titlebar .win-controls { margin-left: auto; display: flex; height: 100%; }
+  .titlebar .win-controls span {
+    width: 42px; display: grid; place-items: center; color: #b9b9c2; font-size: 11px;
+  }
+  .titlebar .win-controls span:hover { background: rgba(255,255,255,.08); color: #fff; }
+  .titlebar .win-controls .close:hover { background: #e81123; }
+
+  /* ---------------- Shell ---------------- */
+  .shell {
+    display: flex;
+    height: calc(100vh - var(--titlebar-h));
+    position: relative;
+  }
+
+  /* ---------------- Sidebar ---------------- */
+  .sidebar {
+    width: var(--sidebar-w);
+    flex: 0 0 var(--sidebar-w);
+    background: #050506;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 0 12px;
+    gap: 6px;
+    z-index: 30;
+  }
+  .logo {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: linear-gradient(150deg, var(--violet-2), var(--violet-3));
+    display: grid; place-items: center;
+    box-shadow: 0 4px 16px rgba(124, 92, 255, .45);
+    margin-bottom: 12px;
+  }
+  .side-btn {
+    width: 38px; height: 38px; border-radius: 10px;
+    display: grid; place-items: center;
+    color: #8e8e9a;
+    transition: .15s;
+  }
+  .side-btn:hover { background: rgba(255,255,255,.07); color: #fff; }
+  .side-btn.active { color: #fff; background: rgba(255,255,255,.10); }
+  .side-sep { width: 24px; height: 1px; background: rgba(255,255,255,.12); margin: 8px 0; }
+
+  .tile {
+    width: 34px; height: 34px; border-radius: 9px;
+    display: grid; place-items: center;
+    font-size: 13px; font-weight: 800; color: #fff;
+    transition: .15s; position: relative;
+  }
+  .tile:hover { transform: translateY(-1px); filter: brightness(1.15); }
+  .tile.violet { background: linear-gradient(150deg, #8b6bff, #5b3fd6); }
+  .tile.orange { background: linear-gradient(150deg, #f0913c, #c9621c); }
+  .tile.teal   { background: linear-gradient(150deg, #35c3c9, #177f96); }
+  .tile.art    { background: linear-gradient(150deg, #d8d8de, #8f8f9c); color: #26262c; overflow: hidden; }
+  .tile.art::before {
+    content: ""; position: absolute; inset: 0;
+    background:
+      radial-gradient(circle at 30% 70%, #6d5bd0 0 22%, transparent 23%),
+      radial-gradient(circle at 70% 35%, #2f9e8f 0 18%, transparent 19%),
+      radial-gradient(circle at 65% 75%, #e0b64c 0 16%, transparent 17%);
+    opacity: .85;
+  }
+  .tile.discord { background: #1e1f24; }
+  .tile.plus { background: #16161a; color: #b7b7c2; border: 1px dashed rgba(255,255,255,.22); font-size: 16px; font-weight: 500; }
+
+  .side-spacer { flex: 1; }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: #2b2b33; color: #e9e9ef;
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 14px;
+    border: 1px solid rgba(255,255,255,.14);
+  }
+
+  /* ---------------- Main ---------------- */
+  .main {
+    flex: 1;
+    position: relative;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background: #0a0a0d;
+    padding-bottom: calc(var(--player-h) + 26px);
+  }
+  .main::-webkit-scrollbar { width: 10px; }
+  .main::-webkit-scrollbar-thumb { background: #26262d; border-radius: 8px; border: 3px solid #0a0a0d; }
+
+  /* purple haze */
+  .haze {
+    position: absolute; inset: 0 0 auto 0; height: 620px; pointer-events: none; z-index: 0;
+    background:
+      radial-gradient(60% 70% at 62% -8%, rgba(139, 120, 255, .55), transparent 62%),
+      radial-gradient(45% 60% at 22% -12%, rgba(96, 84, 220, .40), transparent 65%),
+      radial-gradient(38% 46% at 88% 6%, rgba(88, 74, 210, .35), transparent 70%);
+    filter: blur(2px);
+  }
+
+  .content { position: relative; z-index: 1; padding: 30px 0 0 28px; }
+
+  /* ---------------- Hero ---------------- */
+  .hero { position: relative; min-height: 218px; padding-right: 28px; }
+  .hero h1 {
+    font-size: 62px;
+    line-height: .98;
+    font-weight: 800;
+    letter-spacing: -1.5px;
+    text-shadow: 0 6px 30px rgba(0,0,0,.35);
+  }
+  .hero h1 .wave {
+    display: block;
+    background: linear-gradient(96deg, #a08bff 0%, #7c5cff 55%, #6a4df0 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 4px 22px rgba(124,92,255,.5));
+  }
+
+  .hero-actions { display: flex; gap: 12px; margin-top: 26px; }
+  .btn-listen {
+    display: inline-flex; align-items: center; gap: 9px;
+    height: 40px; padding: 0 22px; border-radius: 999px;
+    background: linear-gradient(180deg, #8a6bff, #6f4df3);
+    color: #fff; font-weight: 700; font-size: 14.5px;
+    box-shadow: 0 8px 26px rgba(110, 77, 243, .5);
+    transition: .15s;
+  }
+  .btn-listen:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .btn-tune {
+    width: 44px; height: 40px; border-radius: 12px;
+    background: rgba(255,255,255,.10);
+    border: 1px solid rgba(255,255,255,.16);
+    backdrop-filter: blur(8px);
+    display: grid; place-items: center; color: #e7e7ef;
+    transition: .15s;
+  }
+  .btn-tune:hover { background: rgba(255,255,255,.18); }
+
+  /* halftone eye graphic */
+  .halftone {
+    position: absolute; top: -34px; right: 4px;
+    width: 380px; height: 240px; pointer-events: none;
+    background-image: radial-gradient(circle, rgba(160, 140, 255, .95) 1.7px, transparent 1.9px);
+    background-size: 9px 9px;
+    -webkit-mask-image: radial-gradient(ellipse 48% 44% at 50% 50%, #000 42%, rgba(0,0,0,.55) 62%, transparent 78%);
+    mask-image: radial-gradient(ellipse 48% 44% at 50% 50%, #000 42%, rgba(0,0,0,.55) 62%, transparent 78%);
+    opacity: .9;
+  }
+  .halftone-core {
+    position: absolute; top: 30px; right: 96px;
+    width: 210px; height: 128px; pointer-events: none;
+    background-image: radial-gradient(circle, rgba(6, 6, 9, .96) 3.4px, transparent 3.7px);
+    background-size: 9px 9px;
+    -webkit-mask-image: radial-gradient(ellipse 50% 48% at 52% 50%, #000 46%, transparent 76%);
+    mask-image: radial-gradient(ellipse 50% 48% at 52% 50%, #000 46%, transparent 76%);
+  }
+
+  .new-chip {
+    position: absolute; top: 224px; right: 30px;
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(24, 24, 30, .92);
+    border: 1px solid rgba(255,255,255,.09);
+    padding: 8px 14px; border-radius: 10px;
+    font-size: 13.5px; color: #c9c9d4;
+    box-shadow: 0 10px 30px rgba(0,0,0,.5);
+    transition: .2s;
+  }
+  .new-chip b { color: var(--violet-2); font-weight: 800; }
+  .new-chip.hide { opacity: 0; transform: translateY(-6px); pointer-events: none; }
+
+  /* ---------------- Sections ---------------- */
+  .section { margin-top: 34px; padding-right: 0; }
+  .section h2 { font-size: 27px; font-weight: 800; letter-spacing: -.5px; }
+  .section h2 .accent { color: var(--violet-2); }
+
+  .rail {
+    display: flex; gap: 26px;
+    margin-top: 18px;
+    padding: 2px 28px 6px 0;
+    overflow-x: auto;
+    scroll-behavior: smooth;
+  }
+  .rail::-webkit-scrollbar { height: 0; }
+
+  /* ---------------- Mix cards ---------------- */
+  .mix { flex: 0 0 176px; width: 176px; }
+  .mix-cover {
+    position: relative;
+    width: 176px; height: 176px;
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--cover-bg, #1a1a20);
+    box-shadow: 0 12px 30px rgba(0,0,0,.45);
+    transition: .2s;
+  }
+  .mix:hover .mix-cover { transform: translateY(-3px); filter: brightness(1.07); }
+  .mix-cover .dots {
+    position: absolute; inset: 0;
+    background-image: radial-gradient(circle, var(--dot, #000) 3.2px, transparent 3.5px);
+    background-size: 9px 9px;
+    -webkit-mask-image: radial-gradient(ellipse 60% 62% at 55% 42%, #000 30%, rgba(0,0,0,.5) 60%, transparent 85%);
+    mask-image: radial-gradient(ellipse 60% 62% at 55% 42%, #000 30%, rgba(0,0,0,.5) 60%, transparent 85%);
+    opacity: .95;
+  }
+  .mix-cover .shade {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, transparent 45%, rgba(0,0,0,.55) 100%);
+  }
+  .mix-cover .mark {
+    position: absolute; top: 10px; left: 10px;
+    width: 22px; height: 22px; border-radius: 6px;
+    background: rgba(255,255,255,.14);
+    display: grid; place-items: center;
+    backdrop-filter: blur(4px);
+  }
+  .mix-cover .label {
+    position: absolute; left: 12px; bottom: 8px;
+    font-size: 40px; font-weight: 800; letter-spacing: 1px;
+    color: #fff; line-height: 1;
+    text-shadow: 0 3px 14px rgba(0,0,0,.6);
+    display: flex; align-items: baseline; gap: 10px;
+  }
+  .mix-cover .label span { font-size: 44px; }
+  .mix-title { margin-top: 12px; font-size: 14.5px; font-weight: 700; }
+  .mix-sub {
+    margin-top: 3px; font-size: 13.5px; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* ---------------- Album cards ---------------- */
+  .album { flex: 0 0 176px; width: 176px; }
+  .album-cover {
+    width: 176px; height: 176px; border-radius: 8px;
+    overflow: hidden; position: relative;
+    background: var(--al-bg, #17171c);
+    box-shadow: 0 12px 30px rgba(0,0,0,.45);
+    transition: .2s;
+    display: grid; place-items: center;
+  }
+  .album:hover .album-cover { transform: translateY(-3px); filter: brightness(1.07); }
+  .album-cover .al-tag {
+    position: absolute; top: 10px; left: 12px;
+    font-size: 9px; font-weight: 800; letter-spacing: 1.4px;
+    color: rgba(255,255,255,.75); text-transform: uppercase;
+  }
+  .album-cover .al-art { font-size: 44px; font-weight: 800; color: #fff; opacity: .95; text-align: center; line-height: 1.05; }
+  .album-cover .al-art small { display: block; font-size: 12px; letter-spacing: 3px; font-weight: 700; opacity: .8; margin-top: 6px; }
+  .album-title { margin-top: 12px; font-size: 14.5px; font-weight: 700; }
+  .album-sub { margin-top: 3px; font-size: 13.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ---------------- Player ---------------- */
+  .player {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    height: var(--player-h);
+    background: linear-gradient(180deg, #131318 0%, #0f0f13 100%);
+    border-top: 1px solid rgba(255,255,255,.07);
+    display: grid;
+    grid-template-columns: minmax(240px, 1fr) minmax(420px, 2fr) minmax(240px, 1fr);
+    align-items: center;
+    padding: 0 18px;
+    z-index: 50;
+  }
+
+  .np { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .np-cover {
+    width: 48px; height: 48px; border-radius: 7px; flex: 0 0 48px;
+    background: linear-gradient(140deg, #b9a99a, #6d5f55);
+    box-shadow: 0 6px 16px rgba(0,0,0,.5);
+    position: relative; overflow: hidden;
+  }
+  .np-cover::after {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(circle at 65% 35%, rgba(255,255,255,.35), transparent 45%);
+  }
+  .np-meta { min-width: 0; }
+  .np-meta strong { display: block; font-size: 14.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .np-meta span { display: flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .np-meta .artist-dot { width: 13px; height: 13px; border-radius: 50%; background: linear-gradient(140deg, #f0b45c, #b4611f); display: inline-block; }
+  .np-like { color: #c7c7d1; margin-left: 4px; padding: 6px; border-radius: 50%; }
+  .np-like:hover { color: #fff; background: rgba(255,255,255,.08); }
+  .np-like.on { color: var(--violet-2); }
+
+  .center { display: flex; flex-direction: column; align-items: center; gap: 7px; }
+  .controls { display: flex; align-items: center; gap: 22px; }
+  .ctrl { color: #b6b6c1; display: grid; place-items: center; padding: 4px; border-radius: 50%; transition: .15s; }
+  .ctrl:hover { color: #fff; transform: scale(1.06); }
+  .ctrl.on { color: var(--violet-2); }
+  .play-btn {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: linear-gradient(180deg, #8a6bff, #6f4df3);
+    color: #fff; display: grid; place-items: center;
+    box-shadow: 0 6px 20px rgba(110, 77, 243, .55);
+    transition: .15s;
+  }
+  .play-btn:hover { filter: brightness(1.1); transform: scale(1.05); }
+  .play-btn .icon-pause { display: none; }
+  .play-btn.playing .icon-play { display: none; }
+  .play-btn.playing .icon-pause { display: block; }
+
+  .progress-row { display: flex; align-items: center; gap: 12px; width: min(560px, 100%); }
+  .time { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; width: 34px; text-align: center; }
+  .bar {
+    flex: 1; height: 6px; border-radius: 999px;
+    background: rgba(255,255,255,.16);
+    position: relative; cursor: pointer;
+  }
+  .bar::before { content: ""; position: absolute; inset: -7px 0; }
+  .bar .fill {
+    position: absolute; left: 0; top: 0; bottom: 0;
+    width: 67%;
+    background: linear-gradient(90deg, var(--violet), var(--violet-2));
+    border-radius: 999px;
+  }
+  .bar .knob {
+    position: absolute; top: 50%; left: 67%;
+    width: 12px; height: 12px; border-radius: 50%;
+    background: #fff; transform: translate(-50%, -50%) scale(0);
+    transition: .15s; box-shadow: 0 2px 6px rgba(0,0,0,.5);
+  }
+  .bar:hover .knob { transform: translate(-50%, -50%) scale(1); }
+
+  .right { display: flex; align-items: center; justify-content: flex-end; gap: 16px; color: #b6b6c1; }
+  .right .ctrl { padding: 5px; }
+  .vol { display: flex; align-items: center; gap: 8px; }
+  .vol .bar { width: 84px; flex: none; }
+  .vol .fill { width: 72%; }
+
+  /* toast */
+  .toast {
+    position: fixed; bottom: calc(var(--player-h) + 18px); left: 50%;
+    transform: translate(-50%, 14px);
+    background: #1c1c22; border: 1px solid rgba(255,255,255,.1);
+    color: #e8e8ef; font-size: 13.5px; font-weight: 600;
+    padding: 10px 18px; border-radius: 999px;
+    opacity: 0; pointer-events: none; transition: .25s;
+    z-index: 60; box-shadow: 0 12px 30px rgba(0,0,0,.5);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 760px) {
+    .hero h1 { font-size: 46px; }
+    .halftone, .halftone-core { display: none; }
+    .new-chip { position: static; margin-top: 18px; }
+    .player { grid-template-columns: 1fr auto; }
+    .right { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Titlebar -->
+<div class="titlebar">
+  <div class="nav-arrows">
+    <button aria-label="Назад" onclick="location.href='index.html'">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <button aria-label="Вперед" disabled style="opacity:.4">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+    </button>
+  </div>
+  <div class="win-controls">
+    <span>—</span><span>▢</span><span class="close">✕</span>
+  </div>
+</div>
+
+<div class="shell">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo" title="Моя Хвиля">
+      <svg width="20" height="20" viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 44V24l9 12 9-18 9 24 9-14v16"/></svg>
+    </div>
+
+    <button class="side-btn active" title="Головна">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.2L3 10.4V21a1 1 0 0 0 1 1h5.5v-6h5v6H20a1 1 0 0 0 1-1V10.4L12 3.2z"/></svg>
+    </button>
+    <button class="side-btn" title="Пошук">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3" stroke-linecap="round"/></svg>
+    </button>
+    <button class="side-btn" title="Бібліотека">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 4h12a1 1 0 0 1 1 1v15l-7-4-7 4V5a1 1 0 0 1 1-1z" stroke-linejoin="round"/></svg>
+    </button>
+    <button class="side-btn" title="Налаштування">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.7 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.7h.09A1.7 1.7 0 0 0 10.1 3.14V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15.13 4.7a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9v.09a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1.03z" stroke-linejoin="round"/></svg>
+    </button>
+
+    <div class="side-sep"></div>
+
+    <button class="tile violet" title="Улюблені">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.7-9.5-9A5.4 5.4 0 0 1 12 6.6 5.4 5.4 0 0 1 21.5 12c-2 4.3-9.5 9-9.5 9z"/></svg>
+    </button>
+    <button class="tile orange" title="Недавнє">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" stroke-linecap="round"/></svg>
+    </button>
+    <button class="tile teal" title="Плейлісти">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+    </button>
+    <button class="tile art" title="Обкладинки"></button>
+    <button class="tile discord" title="Спільнота">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="#8f96ff"><path d="M19.3 5.6A16 16 0 0 0 15.4 4.4l-.2.4a12 12 0 0 1 3.4 1.7 15.6 15.6 0 0 0-13.2 0A12 12 0 0 1 8.8 4.8l-.2-.4A16 16 0 0 0 4.7 5.6C2.3 9.2 1.6 12.7 2 16.1a16 16 0 0 0 4.8 2.4l.9-1.4a10 10 0 0 1-1.6-.8l.4-.3a11.3 11.3 0 0 0 9.7 0l.4.3a10 10 0 0 1-1.6.8l.9 1.4a16 16 0 0 0 4.8-2.4c.5-4-.7-7.4-2.4-10.5zM8.7 14c-.9 0-1.7-.9-1.7-1.9s.8-1.9 1.7-1.9 1.7.9 1.7 1.9-.7 1.9-1.7 1.9zm6.6 0c-.9 0-1.7-.9-1.7-1.9s.8-1.9 1.7-1.9 1.7.9 1.7 1.9-.7 1.9-1.7 1.9z"/></svg>
+    </button>
+    <button class="tile plus" title="Додати">+</button>
+
+    <div class="side-spacer"></div>
+    <div class="avatar" title="Профіль">D</div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main" id="main">
+    <div class="haze"></div>
+    <div class="content">
+
+      <!-- Hero -->
+      <section class="hero">
+        <div class="halftone"></div>
+        <div class="halftone-core"></div>
+
+        <h1>Моя<span class="wave">Хвиля</span></h1>
+
+        <div class="hero-actions">
+          <button class="btn-listen" id="listen-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+            Слухати
+          </button>
+          <button class="btn-tune" id="tune-btn" title="Налаштувати">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>
+          </button>
+        </div>
+
+        <div class="new-chip" id="new-chip"><b>Нове!</b> Натисни, щоб налаштувати</div>
+      </section>
+
+      <!-- Ваші мікси -->
+      <section class="section">
+        <h2>Ваші <span class="accent">міксі</span></h2>
+        <div class="rail" id="mix-rail">
+          <!-- cards injected -->
+        </div>
+      </section>
+
+      <!-- Топ альбомів -->
+      <section class="section">
+        <h2>Топ <span class="accent">альбомів</span></h2>
+        <div class="rail" id="album-rail">
+          <!-- cards injected -->
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<!-- Player -->
+<footer class="player">
+  <div class="np">
+    <div class="np-cover"></div>
+    <div class="np-meta">
+      <strong id="np-title">As It Was</strong>
+      <span><i class="artist-dot"></i>Harry Styles</span>
+    </div>
+    <button class="np-like" id="np-like" aria-label="В улюблені">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+    </button>
+  </div>
+
+  <div class="center">
+    <div class="controls">
+      <button class="ctrl" id="shuffle" title="Перемішати">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+      </button>
+      <button class="ctrl" id="prev" title="Попередній">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6L18 18V6z"/></svg>
+      </button>
+      <button class="play-btn" id="play" title="Грати / Пауза">
+        <svg class="icon-play" width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+        <svg class="icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+      </button>
+      <button class="ctrl" id="next" title="Наступний">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 6v12l8.5-6z"/></svg>
+      </button>
+      <button class="ctrl" id="repeat" title="Повтор">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+      </button>
+    </div>
+    <div class="progress-row">
+      <span class="time" id="t-cur">1:36</span>
+      <div class="bar" id="seek">
+        <div class="fill" id="seek-fill"></div>
+        <div class="knob" id="seek-knob"></div>
+      </div>
+      <span class="time" id="t-total">2:47</span>
+    </div>
+  </div>
+
+  <div class="right">
+    <button class="ctrl" title="Черга">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h13M3 12h13M3 18h9M18 14v6M15 17h6"/></svg>
+    </button>
+    <button class="ctrl" title="Мікрофон">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+    </button>
+    <button class="ctrl" title="Текст пісні">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h7M7 13h10M7 17h5"/></svg>
+    </button>
+    <div class="vol">
+      <button class="ctrl" id="mute" title="Гучність">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
+      </button>
+      <div class="bar" id="vol-bar"><div class="fill" id="vol-fill"></div></div>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  /* ---------- Data ---------- */
+  const mixes = [
+    { n: 1, title: "Daily Mix 1", sub: "Prospa, Aaron Smith, Pandorum", bg: "linear-gradient(150deg,#4a1216,#2a0a0d)", dot: "#e8555f" },
+    { n: 2, title: "Daily Mix 2", sub: "Gorillaz, fakemink, wastedhero", bg: "linear-gradient(150deg,#2c3436,#161b1d)", dot: "#9fb3b6" },
+    { n: 3, title: "Daily Mix 3", sub: "Урал Гайдін, YungMeechy, KSLV Noh", bg: "linear-gradient(150deg,#3a3a3d,#1b1b1e)", dot: "#d6d6da" },
+    { n: 4, title: "Daily Mix 4", sub: "Kai Angel, John Newman, M83", bg: "linear-gradient(150deg,#123a63,#0a1f3a)", dot: "#4aa8e8" },
+    { n: 5, title: "Daily Mix 5", sub: "Lil Peep, Tame Impala, Oliver Tree", bg: "linear-gradient(150deg,#3c2f1c,#211a10)", dot: "#d9a05b" },
+    { n: 6, title: "Daily Mix 6", sub: "Астроспорт, Kselektro, Lizer", bg: "linear-gradient(150deg,#123c1e,#0a2113)", dot: "#4fd07f" },
+    { n: 7, title: "Daily Mix 7", sub: "The Weeknd, Dua Lipa, Joji", bg: "linear-gradient(150deg,#3d1450,#1f0a29)", dot: "#c07df0" }
+  ];
+
+  const albums = [
+    { tag: "SIRIUSXM", art: "HARD<br>TO SAY", sub: "VOL. 2", bg: "linear-gradient(160deg,#101014,#1c1c22)" },
+    { tag: "", art: "НЕ<br>ТВІЙ", sub: "ФОРМАТ", bg: "linear-gradient(160deg,#f2f2f2,#c9c9cf)", fg: "#111" },
+    { tag: "", art: "ЛЮБОВ", sub: "В ТЕМРЯВІ", bg: "linear-gradient(150deg,#1b2f7a 45%,#e0308e 46%,#0d1440)" },
+    { tag: "DIAMOND", art: "", sub: "", bg: "linear-gradient(140deg,#4b3f8f,#2a2360 55%,#8b2f3f)" },
+    { tag: "", art: "СОНЦЕ", sub: "CLUB", bg: "linear-gradient(150deg,#f5d20a 40%,#2f7de0 41%,#f2f2f2 78%)" },
+    { tag: "LIL PEEP", art: "COWBOYS", sub: "GORE", bg: "linear-gradient(150deg,#7b3fb0,#3a1d63)" },
+    { tag: "", art: "RAVE", sub: "2004", bg: "linear-gradient(150deg,#0f5c4a,#083026)" }
+  ];
+
+  const mark = `<div class="mark"><svg width="12" height="12" viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 44V24l9 12 9-18 9 24 9-14v16"/></svg></div>`;
+
+  document.getElementById("mix-rail").innerHTML = mixes.map(m => `
+    <div class="mix" data-title="${m.title}">
+      <div class="mix-cover" style="--cover-bg:${m.bg};--dot:${m.dot}">
+        <div class="dots"></div>
+        <div class="shade"></div>
+        ${mark}
+        <div class="label">MIX<span>${m.n}</span></div>
+      </div>
+      <div class="mix-title">${m.title}</div>
+      <div class="mix-sub">${m.sub}</div>
+    </div>`).join("");
+
+  document.getElementById("album-rail").innerHTML = albums.map(a => `
+    <div class="album">
+      <div class="album-cover" style="--al-bg:${a.bg}">
+        ${a.tag ? `<span class="al-tag" style="color:${a.fg || "rgba(255,255,255,.75)"}">${a.tag}</span>` : ""}
+        <div class="al-art" style="color:${a.fg || "#fff"}">${a.art}<small>${a.sub}</small></div>
+      </div>
+      <div class="album-title">${a.art.replace(/<br>/g, " ") || a.tag}</div>
+      <div class="album-sub">${a.sub || "Сингл"}</div>
+    </div>`).join("");
+
+  /* ---------- Toast ---------- */
+  const toastEl = document.getElementById("toast");
+  let toastTimer;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1900);
+  }
+
+  /* ---------- Player ---------- */
+  const playBtn = document.getElementById("play");
+  const seekFill = document.getElementById("seek-fill");
+  const seekKnob = document.getElementById("seek-knob");
+  const tCur = document.getElementById("t-cur");
+  const TOTAL = 167; // 2:47
+  let pos = 96;      // 1:36
+  let playing = false;
+  let ticker = null;
+
+  const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+  function render() {
+    const p = Math.max(0, Math.min(1, pos / TOTAL));
+    seekFill.style.width = (p * 100) + "%";
+    seekKnob.style.left = (p * 100) + "%";
+    tCur.textContent = fmt(pos);
+  }
+
+  function setPlaying(v) {
+    playing = v;
+    playBtn.classList.toggle("playing", playing);
+    clearInterval(ticker);
+    if (playing) {
+      ticker = setInterval(() => {
+        pos += 1;
+        if (pos >= TOTAL) { pos = 0; }
+        render();
+      }, 1000);
+    }
+  }
+
+  playBtn.addEventListener("click", () => setPlaying(!playing));
+  document.getElementById("listen-btn").addEventListener("click", () => {
+    setPlaying(true);
+    toast("Ваша Хвиля почалась");
+  });
+
+  document.getElementById("seek").addEventListener("click", e => {
+    const r = e.currentTarget.getBoundingClientRect();
+    pos = Math.round(((e.clientX - r.left) / r.width) * TOTAL);
+    render();
+  });
+
+  document.getElementById("shuffle").addEventListener("click", e => {
+    e.currentTarget.classList.toggle("on");
+    toast("Перемішування " + (e.currentTarget.classList.contains("on") ? "увімкнено" : "вимкнено"));
+  });
+  document.getElementById("repeat").addEventListener("click", e => {
+    e.currentTarget.classList.toggle("on");
+    toast("Повтор " + (e.currentTarget.classList.contains("on") ? "увімкнено" : "вимкнено"));
+  });
+  document.getElementById("prev").addEventListener("click", () => { pos = 0; render(); toast("Попередній трек"); });
+  document.getElementById("next").addEventListener("click", () => { pos = 0; render(); toast("Наступний трек"); });
+
+  const npLike = document.getElementById("np-like");
+  npLike.addEventListener("click", () => {
+    npLike.classList.toggle("on");
+    npLike.querySelector("svg").setAttribute("fill", npLike.classList.contains("on") ? "currentColor" : "none");
+    toast(npLike.classList.contains("on") ? "Додано в улюблені" : "Прибрано з улюблених");
+  });
+
+  /* volume */
+  const volFill = document.getElementById("vol-fill");
+  const volBar = document.getElementById("vol-bar");
+  let vol = 0.72, muted = false;
+  function renderVol() { volFill.style.width = (muted ? 0 : vol * 100) + "%"; }
+  volBar.addEventListener("click", e => {
+    const r = volBar.getBoundingClientRect();
+    vol = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    muted = false; renderVol();
+  });
+  document.getElementById("mute").addEventListener("click", () => { muted = !muted; renderVol(); });
+
+  /* ---------- Mix / album click ---------- */
+  document.getElementById("mix-rail").addEventListener("click", e => {
+    const card = e.target.closest(".mix");
+    if (!card) return;
+    document.getElementById("np-title").textContent = card.dataset.title;
+    pos = 0; render(); setPlaying(true);
+    toast("Грає: " + card.dataset.title);
+  });
+  document.getElementById("album-rail").addEventListener("click", e => {
+    const card = e.target.closest(".album");
+    if (!card) return;
+    toast("Відкрито: " + card.querySelector(".album-title").textContent);
+  });
+
+  /* ---------- Tune chip ---------- */
+  const chip = document.getElementById("new-chip");
+  document.getElementById("tune-btn").addEventListener("click", () => {
+    chip.classList.add("hide");
+    toast("Налаштування Хвилі");
+  });
+  chip.addEventListener("click", () => {
+    chip.classList.add("hide");
+    toast("Налаштування Хвилі");
+  });
+
+  /* wheel → horizontal rail scroll */
+  document.querySelectorAll(".rail").forEach(rail => {
+    rail.addEventListener("wheel", e => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        rail.scrollLeft += e.deltaY;
+        e.preventDefault();
+      }
+    }, { passive: false });
+  });
+
+  /* keyboard */
+  document.addEventListener("keydown", e => {
+    if (e.code === "Space") { e.preventDefault(); setPlaying(!playing); }
+  });
+
+  render(); renderVol();
+</script>
+</body>
+</html>
